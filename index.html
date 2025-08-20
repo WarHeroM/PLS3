@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบฝาก-ถอนเงิน - วิทยาลัยเทคนิคปัว</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body { 
+            font-family: 'Sarabun', sans-serif; 
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .success-animation {
+            animation: bounce 0.6s ease-in-out;
+        }
+        @keyframes bounce {
+            0%, 20%, 60%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            80% { transform: translateY(-5px); }
+        }
+        .money-animation {
+            animation: moneyFloat 2s ease-in-out infinite;
+        }
+        @keyframes moneyFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .pin-input {
+            width: 60px;
+            height: 60px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            border: 3px solid #e5e7eb;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .pin-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+        }
+        .receipt {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border: 2px dashed #64748b;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-2xl">
+        <div class="container mx-auto px-6 py-8">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="text-center md:text-left mb-4 md:mb-0">
+                    <h1 class="text-4xl md:text-5xl font-bold mb-2">💰 ระบบฝาก-ถอนเงิน</h1>
+                    <p class="text-xl opacity-90">วิทยาลัยเทคนิคปัว - ธนาคารนักเรียน</p>
+                    <p class="text-lg opacity-80 mt-1">🏦 ผู้จัดการ: ศาสตราจารย์ วรากร คำของ</p>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-2xl p-6 text-center money-animation">
+                    <p class="text-sm opacity-90 mb-1">ยอดเงินรวมในระบบ</p>
+                    <p class="text-4xl font-bold" id="totalSystemMoney">0</p>
+                    <p class="text-sm opacity-80">บาท</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        <!-- Navigation Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+            <button onclick="showTab('deposit')" id="depositTab" class="nav-card bg-green-500 text-white p-6 rounded-2xl text-center card-hover shadow-lg">
+                <div class="text-3xl mb-2">💵</div>
+                <div class="font-semibold">ฝากเงิน</div>
+            </button>
+            <button onclick="showTab('withdraw')" id="withdrawTab" class="nav-card bg-white text-gray-700 p-6 rounded-2xl text-center card-hover shadow-lg border-2 border-gray-200">
+                <div class="text-3xl mb-2">💸</div>
+                <div class="font-semibold">ถอนเงิน</div>
+            </button>
+            <button onclick="showTab('balance')" id="balanceTab" class="nav-card bg-white text-gray-700 p-6 rounded-2xl text-center card-hover shadow-lg border-2 border-gray-200">
+                <div class="text-3xl mb-2">💳</div>
+                <div class="font-semibold">เช็คยอด</div>
+            </button>
+            <button onclick="showTab('history')" id="historyTab" class="nav-card bg-white text-gray-700 p-6 rounded-2xl text-center card-hover shadow-lg border-2 border-gray-200">
+                <div class="text-3xl mb-2">📋</div>
+                <div class="font-semibold">ประวัติ</div>
+            </button>
+            <button onclick="showTab('reports')" id="reportsTab" class="nav-card bg-white text-gray-700 p-6 rounded-2xl text-center card-hover shadow-lg border-2 border-gray-200">
+                <div class="text-3xl mb-2">📊</div>
+                <div class="font-semibold">รายงาน</div>
+            </button>
+        </div>
+
+        <!-- Deposit Tab -->
+        <div id="depositContent" class="tab-content active">
+            <div class="bg-white rounded-3xl shadow-xl p-8 card-hover">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">💵 ฝากเงิน</h2>
+                    <p class="text-gray-600">ฝากเงินเข้าบัญชีนักเรียน (สูงสุด 1,000,000 บาท/วัน)</p>
+                </div>
+                
+                <form id="depositForm" class="space-y-6">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="block text-sm font-semibold text-gray-700">👤 เลือกนักเรียน</label>
+                            <select id="depositStudent" required class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-100 focus:border-green-500 transition-all">
+                                <option value="">เลือกนักเรียน</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-semibold text-gray-700">💰 จำนวนเงิน (บาท)</label>
+                            <input type="number" id="depositAmount" required min="1" max="1000000" class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-100 focus:border-green-500 transition-all" placeholder="0.00">
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">📝 หมายเหตุ</label>
+                        <input type="text" id="depositNote" class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-100 focus:border-green-500 transition-all" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)">
+                    </div>
+                    
+                    <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-6">
+                        <h3 class="text-lg font-bold text-green-800 mb-4">🔐 ยืนยันด้วย PIN</h3>
+                        <div class="flex justify-center gap-4 mb-4">
+                            <input type="password" maxlength="1" class="pin-input" id="depositPin1" oninput="movePinFocus(this, 'depositPin2')">
+                            <input type="password" maxlength="1" class="pin-input" id="depositPin2" oninput="movePinFocus(this, 'depositPin3')">
+                            <input type="password" maxlength="1" class="pin-input" id="depositPin3" oninput="movePinFocus(this, 'depositPin4')">
+                            <input type="password" maxlength="1" class="pin-input" id="depositPin4">
+                        </div>
+                        <p class="text-sm text-green-700 text-center">กรุณาใส่ PIN 4 หลัก (ค่าเริ่มต้น: 1234)</p>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-4 px-8 rounded-xl font-semibold text-lg hover:from-green-600 hover:to-green-700 transform hover:scale-105 transition-all duration-200 shadow-lg">
+                        💵 ฝากเงิน
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Withdraw Tab -->
+        <div id="withdrawContent" class="tab-content">
+            <div class="bg-white rounded-3xl shadow-xl p-8 card-hover">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">💸 ถอนเงิน</h2>
+                    <p class="text-gray-600">ถอนเงินจากบัญชีนักเรียน</p>
+                </div>
+                
+                <form id="withdrawForm" class="space-y-6">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="block text-sm font-semibold text-gray-700">👤 เลือกนักเรียน</label>
+                            <select id="withdrawStudent" required class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-red-100 focus:border-red-500 transition-all" onchange="updateWithdrawBalance()">
+                                <option value="">เลือกนักเรียน</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-semibold text-gray-700">💰 จำนวนเงิน (บาท)</label>
+                            <input type="number" id="withdrawAmount" required min="1" class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-red-100 focus:border-red-500 transition-all" placeholder="0.00">
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 text-center">
+                        <p class="text-sm text-blue-700 mb-1">💳 ยอดเงินคงเหลือ</p>
+                        <p class="text-2xl font-bold text-blue-800" id="currentBalance">0.00 บาท</p>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">📝 หมายเหตุ</label>
+                        <input type="text" id="withdrawNote" class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-red-100 focus:border-red-500 transition-all" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)">
+                    </div>
+                    
+                    <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+                        <h3 class="text-lg font-bold text-red-800 mb-4">🔐 ยืนยันด้วย PIN</h3>
+                        <div class="flex justify-center gap-4 mb-4">
+                            <input type="password" maxlength="1" class="pin-input" id="withdrawPin1" oninput="movePinFocus(this, 'withdrawPin2')">
+                            <input type="password" maxlength="1" class="pin-input" id="withdrawPin2" oninput="movePinFocus(this, 'withdrawPin3')">
+                            <input type="password" maxlength="1" class="pin-input" id="withdrawPin3" oninput="movePinFocus(this, 'withdrawPin4')">
+                            <input type="password" maxlength="1" class="pin-input" id="withdrawPin4">
+                        </div>
+                        <p class="text-sm text-red-700 text-center">กรุณาใส่ PIN 4 หลัก (ค่าเริ่มต้น: 1234)</p>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-red-500 to-red-600 text-white py-4 px-8 rounded-xl font-semibold text-lg hover:from-red-600 hover:to-red-700 transform hover:scale-105 transition-all duration-200 shadow-lg">
+                        💸 ถอนเงิน
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Balance Check Tab -->
+        <div id="balanceContent" class="tab-content">
+            <div class="bg-white rounded-3xl shadow-xl p-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">💳 เช็คยอดเงิน</h2>
+                    <p class="text-gray-600">ตรวจสอบยอดเงินคงเหลือของนักเรียน</p>
+                </div>
+                
+                <div class="mb-8">
+                    <select id="balanceStudent" class="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all" onchange="checkBalance()">
+                        <option value="">เลือกนักเรียนเพื่อเช็คยอด</option>
+                    </select>
+                </div>
+                
+                <div id="balanceResult" class="hidden">
+                    <div class="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-3xl p-8 text-center mb-6">
+                        <div class="text-6xl mb-4 money-animation">💰</div>
+                        <h3 class="text-2xl font-bold mb-2" id="balanceStudentName">ชื่อนักเรียน</h3>
+                        <div class="text-4xl font-bold mb-2" id="balanceAmount">0.00</div>
+                        <div class="text-lg opacity-90">บาท</div>
+                        <div class="mt-4 text-sm opacity-80">
+                            อัพเดทล่าสุด: <span id="lastUpdate">-</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-6 text-center">
+                            <div class="text-2xl mb-2">📈</div>
+                            <div class="text-lg font-bold text-green-800" id="totalDeposits">0</div>
+                            <div class="text-sm text-green-600">ครั้งที่ฝาก</div>
+                        </div>
+                        <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-6 text-center">
+                            <div class="text-2xl mb-2">📉</div>
+                            <div class="text-lg font-bold text-red-800" id="totalWithdraws">0</div>
+                            <div class="text-sm text-red-600">ครั้งที่ถอน</div>
+                        </div>
+                        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6 text-center">
+                            <div class="text-2xl mb-2">💳</div>
+                            <div class="text-lg font-bold text-blue-800" id="totalTransactions">0</div>
+                            <div class="text-sm text-blue-600">รายการทั้งหมด</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="historyContent" class="tab-content">
+            <div class="bg-white rounded-3xl shadow-xl p-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">📋 ประวัติการทำรายการ</h2>
+                    <p class="text-gray-600">รายการฝาก-ถอนทั้งหมด</p>
+                </div>
+                
+                <div class="mb-6 flex gap-4">
+                    <select id="historyFilter" class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all" onchange="filterHistory()">
+                        <option value="">ทุกคน</option>
+                    </select>
+                    <select id="typeFilter" class="px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all" onchange="filterHistory()">
+                        <option value="">ทุกประเภท</option>
+                        <option value="deposit">ฝากเงิน</option>
+                        <option value="withdraw">ถอนเงิน</option>
+                    </select>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-gradient-to-r from-blue-50 to-purple-50">
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700 rounded-tl-xl">#</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">วันที่/เวลา</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">นักเรียน</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">ประเภท</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">จำนวน</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">หมายเหตุ</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700 rounded-tr-xl">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable" class="divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                    <div class="text-6xl mb-4">📭</div>
+                                    <p class="text-lg">ยังไม่มีรายการในระบบ</p>
+                                    <p class="text-sm">เริ่มทำรายการแรกของคุณกันเถอะ!</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reportsContent" class="tab-content">
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gradient-to-br from-green-500 to-green-600 text-white p-6 rounded-2xl card-hover">
+                    <div class="text-3xl mb-2">💵</div>
+                    <div class="text-2xl font-bold" id="totalDepositsReport">0</div>
+                    <div class="text-sm opacity-90">ยอดฝากรวม</div>
+                </div>
+                <div class="bg-gradient-to-br from-red-500 to-red-600 text-white p-6 rounded-2xl card-hover">
+                    <div class="text-3xl mb-2">💸</div>
+                    <div class="text-2xl font-bold" id="totalWithdrawsReport">0</div>
+                    <div class="text-sm opacity-90">ยอดถอนรวม</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-2xl card-hover">
+                    <div class="text-3xl mb-2">👥</div>
+                    <div class="text-2xl font-bold" id="activeStudentsReport">0</div>
+                    <div class="text-sm opacity-90">นักเรียนที่ใช้งาน</div>
+                </div>
+                <div class="bg-gradient-to-br from-purple-500 to-purple-600 text-white p-6 rounded-2xl card-hover">
+                    <div class="text-3xl mb-2">📊</div>
+                    <div class="text-2xl font-bold" id="totalTransactionsReport">0</div>
+                    <div class="text-sm opacity-90">รายการทั้งหมด</div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-3xl shadow-xl p-8">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6">📈 สรุปยอดเงินตามนักเรียน</h3>
+                <div id="studentBalances" class="space-y-4">
+                    <p class="text-gray-500 text-center py-8">ยังไม่มีข้อมูลสถิติ</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-3xl p-8 max-w-md mx-4 w-full">
+            <div class="receipt rounded-2xl p-6 mb-6">
+                <div class="text-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">🧾 ใบเสร็จรับเงิน</h3>
+                    <p class="text-sm text-gray-600">วิทยาลัยเทคนิคปัว - ธนาคารนักเรียน</p>
+                </div>
+                
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">เลขที่รายการ:</span>
+                        <span class="font-semibold" id="receiptId">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">วันที่/เวลา:</span>
+                        <span class="font-semibold" id="receiptDate">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">นักเรียน:</span>
+                        <span class="font-semibold" id="receiptStudent">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">ประเภท:</span>
+                        <span class="font-semibold" id="receiptType">-</span>
+                    </div>
+                    <hr class="border-dashed border-gray-400">
+                    <div class="flex justify-between text-lg">
+                        <span class="text-gray-800 font-bold">จำนวนเงิน:</span>
+                        <span class="font-bold text-green-600" id="receiptAmount">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">หมายเหตุ:</span>
+                        <span class="font-semibold" id="receiptNote">-</span>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-6 pt-4 border-t border-dashed border-gray-400">
+                    <p class="text-xs text-gray-500">ขอบคุณที่ใช้บริการ</p>
+                    <p class="text-xs text-gray-500">💰 ระบบฝาก-ถอนเงินนักเรียน</p>
+                </div>
+            </div>
+            
+            <button onclick="closeReceiptModal()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 px-6 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all">
+                ปิด
+            </button>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-3xl p-8 max-w-md mx-4 text-center success-animation">
+            <div class="text-6xl mb-4">🎉</div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-2">สำเร็จ!</h3>
+            <p class="text-gray-600 mb-6" id="successMessage">ทำรายการเรียบร้อยแล้ว</p>
+            <button onclick="closeSuccessModal()" class="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all">
+                ตกลง
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Initialize data
+        let students = JSON.parse(localStorage.getItem('bankStudents')) || [
+            'นายสมชาย ใจดี',
+            'นางสาวสมหญิง รักเรียน', 
+            'นายวิชัย เก่งมาก',
+            'นางสาวนิดา ขยันดี',
+            'นายประยุทธ์ ฉลาดเฉียบ',
+            'นางสาวพิมพ์ใจ สวยงาม',
+            'นายธนากร เทคโนโลยี'
+        ];
+        let transactions = JSON.parse(localStorage.getItem('bankTransactions')) || [];
+        let balances = JSON.parse(localStorage.getItem('bankBalances')) || {};
+        
+        const DEFAULT_PIN = '1234';
+        const DAILY_LIMIT = 1000000;
+
+        // Initialize the system
+        function init() {
+            updateStudentDropdowns();
+            updateHistoryTable();
+            updateReports();
+            updateTotalSystemMoney();
+            
+            // Initialize balances for new students
+            students.forEach(student => {
+                if (!balances[student]) {
+                    balances[student] = 0;
+                }
+            });
+            localStorage.setItem('bankBalances', JSON.stringify(balances));
+        }
+
+        // Tab management
+        function showTab(tabName) {
+            // Remove active state from all nav cards
+            document.querySelectorAll('.nav-card').forEach(card => {
+                card.classList.remove('bg-green-500', 'bg-red-500', 'bg-blue-500', 'text-white');
+                card.classList.add('bg-white', 'text-gray-700', 'border-2', 'border-gray-200');
+            });
+            
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName + 'Content').classList.add('active');
+            
+            // Add active state to selected nav card
+            const activeCard = document.getElementById(tabName + 'Tab');
+            activeCard.classList.remove('bg-white', 'text-gray-700', 'border-2', 'border-gray-200');
+            
+            // Set appropriate color for each tab
+            if (tabName === 'deposit') {
+                activeCard.classList.add('bg-green-500', 'text-white');
+            } else if (tabName === 'withdraw') {
+                activeCard.classList.add('bg-red-500', 'text-white');
+            } else {
+                activeCard.classList.add('bg-blue-500', 'text-white');
+            }
+            
+            // Update data when switching tabs
+            if (tabName === 'reports') {
+                updateReports();
+            }
+        }
+
+        // Update student dropdowns
+        function updateStudentDropdowns() {
+            const dropdowns = ['depositStudent', 'withdrawStudent', 'balanceStudent', 'historyFilter'];
+            
+            dropdowns.forEach(dropdownId => {
+                const dropdown = document.getElementById(dropdownId);
+                const currentValue = dropdown.value;
+                
+                if (dropdownId === 'historyFilter') {
+                    dropdown.innerHTML = '<option value="">ทุกคน</option>';
+                } else {
+                    dropdown.innerHTML = '<option value="">เลือกนักเรียน</option>';
+                }
+                
+                students.forEach(student => {
+                    const option = document.createElement('option');
+                    option.value = student;
+                    option.textContent = student;
+                    dropdown.appendChild(option);
+                });
+                
+                dropdown.value = currentValue;
+            });
+        }
+
+        // PIN input management
+        function movePinFocus(current, nextId) {
+            if (current.value.length === 1) {
+                const nextInput = document.getElementById(nextId);
+                if (nextInput) {
+                    nextInput.focus();
+                }
+            }
+        }
+
+        // Get PIN from inputs
+        function getPin(prefix) {
+            return document.getElementById(prefix + 'Pin1').value +
+                   document.getElementById(prefix + 'Pin2').value +
+                   document.getElementById(prefix + 'Pin3').value +
+                   document.getElementById(prefix + 'Pin4').value;
+        }
+
+        // Clear PIN inputs
+        function clearPin(prefix) {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(prefix + 'Pin' + i).value = '';
+            }
+        }
+
+        // Check daily deposit limit
+        function checkDailyLimit(studentName, amount) {
+            const today = new Date().toDateString();
+            const todayDeposits = transactions.filter(t => 
+                t.type === 'deposit' && 
+                t.studentName === studentName && 
+                new Date(t.timestamp).toDateString() === today
+            );
+            
+            const todayTotal = todayDeposits.reduce((sum, t) => sum + t.amount, 0);
+            return (todayTotal + amount) <= DAILY_LIMIT;
+        }
+
+        // Handle deposit form submission
+        document.getElementById('depositForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const studentName = document.getElementById('depositStudent').value;
+            const amount = parseFloat(document.getElementById('depositAmount').value);
+            const note = document.getElementById('depositNote').value;
+            const pin = getPin('deposit');
+            
+            // Validate PIN
+            if (pin !== DEFAULT_PIN) {
+                alert('PIN ไม่ถูกต้อง! 🔒');
+                clearPin('deposit');
+                return;
+            }
+            
+            // Check daily limit
+            if (!checkDailyLimit(studentName, amount)) {
+                alert(`เกินวงเงินฝากรายวัน! (สูงสุด ${DAILY_LIMIT.toLocaleString()} บาท) 💰`);
+                return;
+            }
+            
+            // Create transaction
+            const transaction = {
+                id: Date.now(),
+                type: 'deposit',
+                studentName: studentName,
+                amount: amount,
+                note: note,
+                timestamp: new Date().toISOString(),
+                operator: 'ศาสตราจารย์ วรากร คำของ'
+            };
+            
+            transactions.push(transaction);
+            balances[studentName] = (balances[studentName] || 0) + amount;
+            
+            // Save to localStorage
+            localStorage.setItem('bankTransactions', JSON.stringify(transactions));
+            localStorage.setItem('bankBalances', JSON.stringify(balances));
+            
+            // Reset form
+            this.reset();
+            clearPin('deposit');
+            
+            // Update displays
+            updateHistoryTable();
+            updateReports();
+            updateTotalSystemMoney();
+            
+            // Show receipt
+            showReceipt(transaction);
+        });
+
+        // Handle withdraw form submission
+        document.getElementById('withdrawForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const studentName = document.getElementById('withdrawStudent').value;
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const note = document.getElementById('withdrawNote').value;
+            const pin = getPin('withdraw');
+            
+            // Validate PIN
+            if (pin !== DEFAULT_PIN) {
+                alert('PIN ไม่ถูกต้อง! 🔒');
+                clearPin('withdraw');
+                return;
+            }
+            
+            // Check balance
+            const currentBalance = balances[studentName] || 0;
+            if (amount > currentBalance) {
+                alert('ยอดเงินไม่เพียงพอ! 💸');
+                return;
+            }
+            
+            // Create transaction
+            const transaction = {
+                id: Date.now(),
+                type: 'withdraw',
+                studentName: studentName,
+                amount: amount,
+                note: note,
+                timestamp: new Date().toISOString(),
+                operator: 'ศาสตราจารย์ วรากร คำของ'
+            };
+            
+            transactions.push(transaction);
+            balances[studentName] = currentBalance - amount;
+            
+            // Save to localStorage
+            localStorage.setItem('bankTransactions', JSON.stringify(transactions));
+            localStorage.setItem('bankBalances', JSON.stringify(balances));
+            
+            // Reset form
+            this.reset();
+            clearPin('withdraw');
+            document.getElementById('currentBalance').textContent = '0.00 บาท';
+            
+            // Update displays
+            updateHistoryTable();
+            updateReports();
+            updateTotalSystemMoney();
+            
+            // Show receipt
+            showReceipt(transaction);
+        });
+
+        // Update withdraw balance display
+        function updateWithdrawBalance() {
+            const studentName = document.getElementById('withdrawStudent').value;
+            const balance = balances[studentName] || 0;
+            document.getElementById('currentBalance').textContent = balance.toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }) + ' บาท';
+            
+            // Update max amount for withdraw input
+            const withdrawInput = document.getElementById('withdrawAmount');
+            withdrawInput.max = balance;
+        }
+
+        // Check balance
+        function checkBalance() {
+            const studentName = document.getElementById('balanceStudent').value;
+            if (!studentName) {
+                document.getElementById('balanceResult').classList.add('hidden');
+                return;
+            }
+            
+            const balance = balances[studentName] || 0;
+            const studentTransactions = transactions.filter(t => t.studentName === studentName);
+            const deposits = studentTransactions.filter(t => t.type === 'deposit').length;
+            const withdraws = studentTransactions.filter(t => t.type === 'withdraw').length;
+            
+            document.getElementById('balanceStudentName').textContent = studentName;
+            document.getElementById('balanceAmount').textContent = balance.toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            document.getElementById('totalDeposits').textContent = deposits;
+            document.getElementById('totalWithdraws').textContent = withdraws;
+            document.getElementById('totalTransactions').textContent = studentTransactions.length;
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleString('th-TH');
+            
+            document.getElementById('balanceResult').classList.remove('hidden');
+        }
+
+        // Update history table
+        function updateHistoryTable() {
+            const tbody = document.getElementById('historyTable');
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                            <div class="text-6xl mb-4">📭</div>
+                            <p class="text-lg">ยังไม่มีรายการในระบบ</p>
+                            <p class="text-sm">เริ่มทำรายการแรกของคุณกันเถอะ!</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            const sortedTransactions = [...transactions].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            tbody.innerHTML = sortedTransactions.map((transaction, index) => `
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${index + 1}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                        ${new Date(transaction.timestamp).toLocaleDateString('th-TH')}
+                        <br>
+                        <span class="text-xs text-gray-500">${new Date(transaction.timestamp).toLocaleTimeString('th-TH')}</span>
+                    </td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${transaction.studentName}</td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${transaction.type === 'deposit' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${transaction.type === 'deposit' ? '💵 ฝากเงิน' : '💸 ถอนเงิน'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm font-bold ${transaction.type === 'deposit' ? 'text-green-600' : 'text-red-600'}">
+                        ${transaction.type === 'deposit' ? '+' : '-'}${transaction.amount.toLocaleString('th-TH', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        })} บาท
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${transaction.note || '-'}</td>
+                    <td class="px-6 py-4">
+                        <button onclick="showReceipt(${JSON.stringify(transaction).replace(/"/g, '&quot;')})" class="text-blue-600 hover:text-blue-800 text-sm">
+                            🧾 ใบเสร็จ
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Filter history
+        function filterHistory() {
+            const studentFilter = document.getElementById('historyFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            
+            let filteredTransactions = transactions;
+            
+            if (studentFilter) {
+                filteredTransactions = filteredTransactions.filter(t => t.studentName === studentFilter);
+            }
+            
+            if (typeFilter) {
+                filteredTransactions = filteredTransactions.filter(t => t.type === typeFilter);
+            }
+            
+            const tbody = document.getElementById('historyTable');
+            
+            if (filteredTransactions.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                            <div class="text-6xl mb-4">🔍</div>
+                            <p class="text-lg">ไม่พบรายการที่ค้นหา</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            const sortedTransactions = [...filteredTransactions].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            tbody.innerHTML = sortedTransactions.map((transaction, index) => `
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${index + 1}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                        ${new Date(transaction.timestamp).toLocaleDateString('th-TH')}
+                        <br>
+                        <span class="text-xs text-gray-500">${new Date(transaction.timestamp).toLocaleTimeString('th-TH')}</span>
+                    </td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${transaction.studentName}</td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${transaction.type === 'deposit' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${transaction.type === 'deposit' ? '💵 ฝากเงิน' : '💸 ถอนเงิน'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm font-bold ${transaction.type === 'deposit' ? 'text-green-600' : 'text-red-600'}">
+                        ${transaction.type === 'deposit' ? '+' : '-'}${transaction.amount.toLocaleString('th-TH', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        })} บาท
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${transaction.note || '-'}</td>
+                    <td class="px-6 py-4">
+                        <button onclick="showReceipt(${JSON.stringify(transaction).replace(/"/g, '&quot;')})" class="text-blue-600 hover:text-blue-800 text-sm">
+                            🧾 ใบเสร็จ
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Update reports
+        function updateReports() {
+            const deposits = transactions.filter(t => t.type === 'deposit');
+            const withdraws = transactions.filter(t => t.type === 'withdraw');
+            
+            const totalDeposits = deposits.reduce((sum, t) => sum + t.amount, 0);
+            const totalWithdraws = withdraws.reduce((sum, t) => sum + t.amount, 0);
+            
+            const activeStudents = [...new Set(transactions.map(t => t.studentName))].length;
+            
+            document.getElementById('totalDepositsReport').textContent = totalDeposits.toLocaleString('th-TH');
+            document.getElementById('totalWithdrawsReport').textContent = totalWithdraws.toLocaleString('th-TH');
+            document.getElementById('activeStudentsReport').textContent = activeStudents;
+            document.getElementById('totalTransactionsReport').textContent = transactions.length;
+            
+            // Update student balances
+            updateStudentBalances();
+        }
+
+        // Update student balances display
+        function updateStudentBalances() {
+            const studentBalancesContainer = document.getElementById('studentBalances');
+            
+            const studentsWithBalance = students.filter(student => balances[student] > 0);
+            
+            if (studentsWithBalance.length === 0) {
+                studentBalancesContainer.innerHTML = '<p class="text-gray-500 text-center py-8">ยังไม่มีข้อมูลสถิติ</p>';
+                return;
+            }
+            
+            studentBalancesContainer.innerHTML = studentsWithBalance
+                .sort((a, b) => balances[b] - balances[a])
+                .map(student => {
+                    const balance = balances[student];
+                    const studentTransactions = transactions.filter(t => t.studentName === student);
+                    const deposits = studentTransactions.filter(t => t.type === 'deposit').length;
+                    const withdraws = studentTransactions.filter(t => t.type === 'withdraw').length;
+                    
+                    return `
+                        <div class="flex justify-between items-center p-4 bg-gray-50 rounded-xl">
+                            <div>
+                                <div class="font-medium text-gray-800">👤 ${student}</div>
+                                <div class="text-sm text-gray-600">
+                                    📈 ฝาก ${deposits} ครั้ง | 📉 ถอน ${withdraws} ครั้ง
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold text-green-600">
+                                    ${balance.toLocaleString('th-TH', {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2
+                                    })}
+                                </div>
+                                <div class="text-xs text-gray-500">บาท</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+        }
+
+        // Update total system money
+        function updateTotalSystemMoney() {
+            const totalMoney = Object.values(balances).reduce((sum, balance) => sum + balance, 0);
+            document.getElementById('totalSystemMoney').textContent = totalMoney.toLocaleString('th-TH');
+        }
+
+        // Show receipt modal
+        function showReceipt(transaction) {
+            document.getElementById('receiptId').textContent = transaction.id;
+            document.getElementById('receiptDate').textContent = new Date(transaction.timestamp).toLocaleString('th-TH');
+            document.getElementById('receiptStudent').textContent = transaction.studentName;
+            document.getElementById('receiptType').textContent = transaction.type === 'deposit' ? '💵 ฝากเงิน' : '💸 ถอนเงิน';
+            document.getElementById('receiptAmount').textContent = 
+                (transaction.type === 'deposit' ? '+' : '-') + 
+                transaction.amount.toLocaleString('th-TH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }) + ' บาท';
+            document.getElementById('receiptNote').textContent = transaction.note || 'ไม่มี';
+            
+            document.getElementById('receiptModal').classList.remove('hidden');
+        }
+
+        // Close receipt modal
+        function closeReceiptModal() {
+            document.getElementById('receiptModal').classList.add('hidden');
+        }
+
+        // Success modal functions
+        function showSuccessModal(message) {
+            document.getElementById('successMessage').textContent = message;
+            document.getElementById('successModal').classList.remove('hidden');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.add('hidden');
+        }
+
+        // Initialize the system when page loads
+        init();
+
+        // Close modals when clicking outside
+        document.getElementById('receiptModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeReceiptModal();
+            }
+        });
+
+        document.getElementById('successModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeSuccessModal();
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'971fbdebe79f6028',t:'MTc1NTY3MDM3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
